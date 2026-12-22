@@ -205,7 +205,8 @@ class NotesSyncManager:
         encrypted = self._encrypt_data(json.dumps(capture, ensure_ascii=False).encode('utf-8'))
         cover = io.BytesIO()
         Image.new('RGB', (1, 1), color='white').save(cover, format='PNG')
-        path = blink_outbox.publish(self.blink_outbox, 'fastshot', cover.getvalue() + self.MARKER + encrypted, 'png')
+        name = f"{blink_outbox.readable(metadata.get('name')) or 'Fastshot'}_{datetime.now():%Y%m%d-%H%M%S}"
+        path = blink_outbox.publish(self.blink_outbox, 'fastshot', cover.getvalue() + self.MARKER + encrypted, 'png', name)
         if progress_callback:
             progress_callback(100, "Saved to the Blink outbox (not sent)")
         return str(path)

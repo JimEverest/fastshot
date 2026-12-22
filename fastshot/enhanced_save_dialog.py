@@ -1,8 +1,12 @@
 # fastshot/enhanced_save_dialog.py
 
+from fastshot.__version__ import __version__
 import tkinter as tk
 from tkinter import ttk, messagebox
 import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 import threading
 from PIL import Image, ImageTk
@@ -84,7 +88,7 @@ class EnhancedSaveDialog:
     def _create_dialog(self):
         """Create the enhanced save dialog."""
         self.dialog = tk.Toplevel(self.parent)
-        self.dialog.title("Save Session")
+        self.dialog.title(f"Save Session - Fastshot v{__version__}")
         self.dialog.geometry("520x750")
         self.dialog.minsize(520, 600)
         self.dialog.resizable(True, True)
@@ -679,7 +683,21 @@ class EnhancedSaveDialog:
         """Close both progress dialog and main dialog after successful save."""
         if hasattr(self, 'progress_dialog'):
             self.progress_dialog.destroy()
+        if (self.result or {}).get('save_target') == 'blink':
+            self._offer_folder(self.save_result)
         self.dialog.destroy()
+
+    def _offer_folder(self, path):
+        """Ask whether to show the saved file in Explorer. Whatever goes wrong here, the file is saved."""
+        try:
+            if messagebox.askyesno("Saved for Blink", f"Saved (not sent):\n\n{os.path.basename(path)}\n\nOpen the folder?",
+                                   parent=self.dialog):
+                if sys.platform == 'win32':
+                    subprocess.Popen(f'explorer /select,"{os.path.normpath(path)}"')
+                else:
+                    subprocess.Popen(['open' if sys.platform == 'darwin' else 'xdg-open', os.path.dirname(path)])
+        except (OSError, tk.TclError) as e:
+            print(f"Could not open the folder: {e}")
     
     def _cancel(self):
         """Cancel the dialog."""

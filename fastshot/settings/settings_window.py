@@ -1,3 +1,4 @@
+from fastshot.__version__ import __version__
 import tkinter as tk
 from tkinter import ttk, messagebox
 from .components.shortcuts_frame import ShortcutsFrame
@@ -10,7 +11,7 @@ from .settings_manager import SettingsManager
 class SettingsWindow(tk.Toplevel):
     def __init__(self, parent=None, active_tab=None, app=None):
         super().__init__(parent)
-        self.title("Fastshot Settings")
+        self.title(f"Fastshot Settings - v{__version__}")
         self.settings_manager = SettingsManager()
         self.app = app  # Reference to main app for configuration updates
 
