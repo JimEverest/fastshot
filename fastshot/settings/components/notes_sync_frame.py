@@ -61,6 +61,14 @@ class NotesSyncFrame(ttk.Frame):
         )
         self.show_key_btn.pack(side='left', padx=5)
 
+        # Blink outbox (optional): a second, offline way to LifeOS
+        blink_frame = ttk.Frame(self)
+        blink_frame.pack(fill='x', padx=10, pady=5)
+
+        ttk.Label(blink_frame, text="Blink outbox (optional):").pack(side='left')
+        self.blink_var = tk.StringVar(value=settings.get('blink_outbox', ''))
+        ttk.Entry(blink_frame, textvariable=self.blink_var, width=45).pack(side='left', padx=5, fill='x', expand=True)
+
         # Help text
         help_text = (
             "Note:\n"
@@ -70,7 +78,9 @@ class NotesSyncFrame(ttk.Frame):
             "3. XOR Key: obfuscates the payload inside the PNG envelope; must match\n"
             "   the key configured on the LifeOS server (the engine's encryption_key).\n"
             "   The API Key and the XOR Key are DIFFERENT strings (case matters).\n"
-            "4. The whole capture (Markdown + images) is XOR'd and disguised as a PNG."
+            "4. The whole capture (Markdown + images) is XOR'd and disguised as a PNG.\n"
+            "5. Blink outbox: the local folder named Blink-Outbox (with a fastshot subfolder).\n"
+            "   Each save also leaves its PNG there for Blink. Leave empty to turn this off."
         )
         help_label = ttk.Label(self, text=help_text, justify='left', foreground='gray')
         help_label.pack(padx=10, pady=10, anchor='w')
@@ -89,4 +99,5 @@ class NotesSyncFrame(ttk.Frame):
             'ingest_url': self.url_var.get().strip(),
             'api_key': self.api_var.get().strip(),
             'encryption_key': self.key_var.get().strip(),
+            'blink_outbox': self.blink_var.get().strip(),
         }

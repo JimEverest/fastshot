@@ -8,6 +8,8 @@ import os
 from datetime import datetime
 from PIL import Image
 
+from fastshot import blink_outbox
+
 try:
     import requests
 except ImportError:
@@ -40,6 +42,7 @@ class NotesSyncManager:
         self.ingest_url = ''
         self.api_key = ''
         self.encryption_key = ''
+        self.blink_outbox = ''
         self._enabled = False
         self._load_config()
 
@@ -54,6 +57,7 @@ class NotesSyncManager:
                     self.ingest_url = config.get('NotesSync', 'wrapper_url', fallback='').strip()
                 self.api_key = config.get('NotesSync', 'api_key', fallback='').strip()
                 self.encryption_key = config.get('NotesSync', 'encryption_key', fallback='').strip()
+                self.blink_outbox = config.get('NotesSync', 'blink_outbox', fallback='').strip()
                 self._enabled = config.getboolean('NotesSync', 'notes_sync_enabled', fallback=False)
             else:
                 self._enabled = False
@@ -177,6 +181,25 @@ class NotesSyncManager:
             "images": images,
         }
 
+    def _queue_for_blink(self, encrypted: bytes) -> bool:
+        """Leave the same encrypted capture in the local Blink outbox too (only when `blink_outbox` is set).
+
+        Same content, same client_msg_id: whichever way arrives first, LifeOS keeps one note. The cover is a 1x1 PNG
+        here: Blink sends by screen and camera, and the regular cover.png would add 1.2 MB to every capture.
+        A failure here is reported and never stops the live submission.
+        """
+        if not self.blink_outbox:
+            return False
+        try:
+            cover = io.BytesIO()
+            Image.new('RGB', (1, 1), color='white').save(cover, format='PNG')
+            blink_outbox.publish(self.blink_outbox, 'fastshot', cover.getvalue() + self.MARKER + encrypted, 'png')
+            print("[NotesSync] copy queued for Blink")
+            return True
+        except (OSError, ValueError) as e:
+            print(f"[NotesSync] not queued for Blink: {type(e).__name__}")
+            return False
+
     # ------------------------------------------------------------ public API
 
     def save_session_to_notes(self, session_data: dict, metadata: dict,
@@ -230,6 +253,8 @@ class NotesSyncManager:
         disguised = self._disguise_in_image(encrypted)
         print(f"[NotesSync] envelope size: {len(disguised)} bytes (cover.png + FHDR + XOR)")
 
+        queued = self._queue_for_blink(encrypted)
+
         if progress_callback:
             progress_callback(70, "Submitting to LifeOS...")
 
@@ -276,4 +301,5 @@ class NotesSyncManager:
             if delay[1]:
                 time.sleep(delay[1])
 
-        raise Exception(f"Submit failed after retries: {last_err}")
+        kept = "; a copy is in the Blink outbox, send that instead of saving again" if queued else ""
+        raise Exception(f"Submit failed after retries: {last_err}{kept}")
