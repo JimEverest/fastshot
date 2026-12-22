@@ -103,7 +103,7 @@ class SessionManager:
         Args:
             selected_windows: Optional list of specific windows to save.
                               If None, saves all valid windows.
-            default_save_target: 'local', 'cloud', or 'notes'.
+            default_save_target: 'local', 'cloud', 'notes' or 'blink'.
             default_name: Pre-fill the Name field in the dialog.
         """
         try:
@@ -138,7 +138,7 @@ class SessionManager:
             save_target = metadata.get('save_target', 'local')
 
             # Cloud or Notes save: handled by enhanced dialog with progress
-            if save_target in ('cloud', 'notes'):
+            if save_target in ('cloud', 'notes', 'blink'):
                 print(f"{save_target.capitalize()} save completed via enhanced dialog")
             else:
                 # Save locally with metadata

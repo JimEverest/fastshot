@@ -80,7 +80,7 @@ class NotesSyncFrame(ttk.Frame):
             "   The API Key and the XOR Key are DIFFERENT strings (case matters).\n"
             "4. The whole capture (Markdown + images) is XOR'd and disguised as a PNG.\n"
             "5. Blink outbox: the local folder named Blink-Outbox (with a fastshot subfolder).\n"
-            "   Each save also leaves its PNG there for Blink. Leave empty to turn this off."
+            "   Choose \"Blink\" when saving a session: the file is only put there, nothing is sent."
         )
         help_label = ttk.Label(self, text=help_text, justify='left', foreground='gray')
         help_label.pack(padx=10, pady=10, anchor='w')

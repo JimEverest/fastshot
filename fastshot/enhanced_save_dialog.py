@@ -219,7 +219,7 @@ class EnhancedSaveDialog:
         self.save_target_var = tk.StringVar(value=self.default_save_target)
 
         dest_frame = ttk.Frame(main_frame)
-        dest_frame.pack(fill=tk.X, pady=(0, 15))
+        dest_frame.pack(fill=tk.X, pady=(0, 5))
 
         # Local option — always available
         local_rb = ttk.Radiobutton(dest_frame, text="Local", variable=self.save_target_var, value="local")
@@ -239,12 +239,22 @@ class EnhancedSaveDialog:
         if not notes_available:
             notes_rb.config(state='disabled')
 
+        # Blink option — a file in the local outbox folder, nothing is sent
+        blink_available = hasattr(self.app, 'notes_sync') and self.app.notes_sync.blink_ready
+        blink_rb = ttk.Radiobutton(main_frame, text="Blink (save to the local folder only, nothing is sent)",
+                                   variable=self.save_target_var, value="blink")
+        blink_rb.pack(anchor=tk.W, pady=(0, 15))
+        if not blink_available:
+            blink_rb.config(state='disabled')
+
         # Fallback: if default target is unavailable, pick the first available one
         available = ['local']
         if cloud_available:
             available.append('cloud')
         if notes_available:
             available.append('notes')
+        if blink_available:
+            available.append('blink')
         if self.default_save_target not in available:
             self.save_target_var.set(available[0])
         
@@ -530,7 +540,7 @@ class EnhancedSaveDialog:
         }
 
         # If saving to cloud or notes, show progress dialog
-        if save_target in ('cloud', 'notes'):
+        if save_target in ('cloud', 'notes', 'blink'):
             self._save_with_progress()
         else:
             self.dialog.destroy()
@@ -593,6 +603,12 @@ class EnhancedSaveDialog:
                 )
             elif save_target == 'notes':
                 filename = self.app.notes_sync.save_session_to_notes(
+                    session_data,
+                    self.result,
+                    progress_callback=self._update_progress
+                )
+            elif save_target == 'blink':
+                filename = self.app.notes_sync.save_session_to_blink(
                     session_data,
                     self.result,
                     progress_callback=self._update_progress
