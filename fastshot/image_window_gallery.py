@@ -223,6 +223,7 @@ class SessionHeader(tk.Frame):
                  on_toggle_stage=None,
                  on_toggle_select=None,
                  on_merge=None,
+                 on_blink=None,
                  other_sessions: list = None,
                  on_header_right_click=None):
         super().__init__(parent, bg="#333333", padx=10, pady=6)
@@ -278,6 +279,8 @@ class SessionHeader(tk.Frame):
                    bg="#4CAF50").pack(side="left", padx=2)
         _small_btn(actions, "Noting", on_noting or (lambda: None),
                    bg="#2196F3").pack(side="left", padx=2)
+        _small_btn(actions, "Blink", on_blink or (lambda: None),
+                   bg="#00897B").pack(side="left", padx=2)
         _small_btn(actions, "Delete", on_delete or (lambda: None),
                    bg="#f44336").pack(side="left", padx=2)
 
@@ -688,6 +691,7 @@ class ImageWindowGallery(tk.Toplevel):
                 on_collapse_toggle=self._toggle_collapse,
                 on_save=lambda idx=gi: self._save_session(idx),
                 on_noting=lambda idx=gi: self._noting_session(idx),
+                on_blink=lambda idx=gi: self._blink_session(idx),
                 on_delete=lambda idx=gi: self._delete_session(idx),
                 on_toggle_stage=lambda idx=gi: self._toggle_session_stage(idx),
                 on_toggle_select=lambda idx=gi: self._toggle_session_select(idx),
@@ -1017,6 +1021,15 @@ class ImageWindowGallery(tk.Toplevel):
             default_save_target='notes',
             default_name=name,
         )
+
+    def _blink_session(self, group_idx: int):
+        windows = self._get_group_windows(group_idx)
+        if not windows:
+            return
+        name = self._session_groups[group_idx].name
+        self._cleanup()
+        self.destroy()
+        self.app.session_manager.blink_windows(windows, name)
 
     def _delete_session(self, group_idx: int):
         group = self._session_groups[group_idx]

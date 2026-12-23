@@ -86,11 +86,8 @@ class NotesSyncManager:
         if not self.encryption_key:
             return data
         key_bytes = self.encryption_key.encode()
-        key_len = len(key_bytes)
-        out = bytearray(len(data))
-        for i, b in enumerate(data):
-            out[i] = b ^ key_bytes[i % key_len]
-        return bytes(out)
+        key = (key_bytes * (len(data) // len(key_bytes) + 1))[:len(data)]
+        return (int.from_bytes(data, 'little') ^ int.from_bytes(key, 'little')).to_bytes(len(data), 'little')
 
     def _disguise_in_image(self, data: bytes) -> bytes:
         """Append encrypted data after a cover PNG with FHDR marker.

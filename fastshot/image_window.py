@@ -358,6 +358,7 @@ class ImageWindow:
             ("OCR", "🧾", "[O]", self.ocr),
             ("Ask", "💬", "[Q]", self.open_ask_dialog),
             ("PowerExtract", "🔍", "", self.power_extract),  # No shortcut for this one
+            ("Blink to phone", "📱", "[B]", self.blink),
         ]
 
         # Store commands for keyboard shortcuts (update the instance variable)
@@ -371,6 +372,7 @@ class ImageWindow:
             't': self.text,
             'o': self.ocr,
             'q': self.open_ask_dialog,
+            'b': self.blink,
         }
         print(f"📝 Menu shortcuts updated: {list(self.menu_shortcuts.keys())}")
 
@@ -713,6 +715,10 @@ class ImageWindow:
         # 显示结果
         if content:
             ExtractResultDialog(self.img_window, content)
+
+    def blink(self):
+        """This image, with what is drawn on it, straight to the phone."""
+        self.app.session_manager.blink_windows([self])
 
     def hide(self):
         """Hides the image window."""

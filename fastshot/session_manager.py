@@ -11,6 +11,9 @@ from tkinter import simpledialog, filedialog, messagebox
 from PIL import Image, ImageDraw, ImageFont
 import io
 import math
+import threading
+
+from fastshot import blink_quick
 
 class ThumbnailCreator:
     """Creates thumbnail collages from multiple images."""
@@ -178,6 +181,42 @@ class SessionManager:
             print(f"Error in save_session_with_dialog: {e}")
             messagebox.showerror("Error", f"Failed to save session: {str(e)}")
     
+    def blink_windows(self, windows, name=''):
+        """Save these images as one file in the local Blink outbox and open the full screen page that sends it to the phone.
+
+        The image windows stay on top of everything, so they are put away until that page is closed.
+        """
+        if getattr(self, '_blinking', False):
+            return
+        if not self.app.notes_sync.blink_ready:
+            messagebox.showinfo("Blink", "Set the Blink outbox folder and the encryption key in Settings, Notes Sync.")
+            return
+        data = self._prepare_session_data(windows=windows)
+        name = name or f"Fastshot {datetime.now():%Y-%m-%d %H.%M}"
+        away = [w for w in list(self.app.windows) if w.img_window.winfo_exists() and not w.is_hidden]
+        for window in away:
+            window.hide()
+        self._blinking, got = True, {}
+
+        def work():
+            try:
+                got['page'] = blink_quick.send(self.app.notes_sync.save_session_to_blink(data, {'name': name}))
+            except Exception as e:
+                got['error'] = str(e)
+
+        def look():
+            page = got.get('page')
+            if 'error' not in got and (page is None or page.poll() is None):
+                self.app.root.after(300, look)
+                return
+            self._blinking = False
+            for window in away:
+                window.show()
+            if 'error' in got:
+                messagebox.showerror("Blink", got['error'])
+        threading.Thread(target=work, name='blink', daemon=True).start()
+        self.app.root.after(100, look)
+
     def _get_valid_windows(self):
         """Get all valid windows that can be saved (including hidden ones)."""
         valid_windows = []
